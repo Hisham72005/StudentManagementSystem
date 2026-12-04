@@ -42,7 +42,7 @@ class Student(Base):
     user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
 
     user: Mapped[User | None] = relationship(back_populates="student_profile")
-    enrollments: Mapped[list["Enrollment"]] = relationship(back_populates="student")
+    enrollments: Mapped[list["Enrollment"]] = relationship(back_populates="student", cascade="all, delete-orphan")
 
 
 class Course(Base):
@@ -54,7 +54,7 @@ class Course(Base):
     credits: Mapped[int] = mapped_column(Integer)
     department: Mapped[str] = mapped_column(String(120))
 
-    enrollments: Mapped[list["Enrollment"]] = relationship(back_populates="course")
+    enrollments: Mapped[list["Enrollment"]] = relationship(back_populates="course", cascade="all, delete-orphan")
 
 
 class Enrollment(Base):
