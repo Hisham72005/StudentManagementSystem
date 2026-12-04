@@ -1,87 +1,132 @@
 # Student Management System
 
 [![Build and test](https://github.com/Hisham72005/StudentManagementSystem/actions/workflows/ci.yml/badge.svg)](https://github.com/Hisham72005/StudentManagementSystem/actions/workflows/ci.yml)
+[![Python](https://img.shields.io/badge/Python-3.12-blue?logo=python&logoColor=white)](https://www.python.org/)
+[![React](https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=black)](https://react.dev/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![FastAPI](https://img.shields.io/badge/FastAPI-API-009688?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
+[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Database-4169E1?logo=postgresql&logoColor=white)](https://www.postgresql.org/)
 
-A full-stack student records application built as a practical Computer Science & Engineering portfolio project.
+A full-stack academic records application built as a practical Computer Science & Engineering portfolio project.
 
-**Status:** Initial MVP. Authentication, role checks, student records, course catalog, automated tests, and local Docker development are included. Attendance, grading workflows, and enrollment management are planned, not yet implemented.
+**Status:** Feature-complete academic MVP. Includes authentication, role-based access, student and course management, enrollment, attendance, assessment results, database migrations, automated tests, and a Render deployment blueprint. It is an educational portfolio project, not an institution-approved production system.
 
-## Stack
+## Features
 
-- **Frontend:** React, TypeScript, Vite
-- **Backend:** Python, FastAPI, Pydantic
-- **Database:** PostgreSQL, SQLAlchemy 2
-- **Authentication:** Argon2 password hashing, short-lived signed JWT access tokens
-- **Quality:** Pytest, TypeScript production build, GitHub Actions
-- **Local environment:** Docker Compose
+### Accounts and access control
+- Student self-registration and sign-in.
+- Argon2 password hashing and expiring signed JWT access tokens.
+- Server-side role checks for student, instructor, and administrator roles.
+- Public registration cannot assign privileged roles.
+- Students can view their own academic records when their account email matches their student record.
 
-## Features in this MVP
+### Academic administration
+- Student directory with create, read, update, and delete operations.
+- Course catalog with course creation restricted to administrators.
+- Course enrollment by student, course, and term.
+- Enrollment status management: enrolled, completed, or dropped.
+- Attendance tracking: present, absent, late, or excused.
+- Assessment results with score, maximum score, and calculated percentage.
+- Duplicate enrollment, attendance, and assessment records are rejected.
 
-- Register an account (new accounts receive the `student` role).
-- Sign in and retrieve the current user's profile.
-- Create, list, and update student records (admin/instructor); delete records (admin only).
-- List courses (admin/instructor) and create courses (admin only).
-- Validate request bodies and enforce role checks on the server.
-- Store users, students, and courses in PostgreSQL.
-- Run backend tests using SQLite in CI.
-- Run the frontend and API locally with Docker Compose.
+### Engineering quality
+- React + TypeScript responsive interface.
+- FastAPI REST API with request validation and OpenAPI docs.
+- PostgreSQL persistence through SQLAlchemy 2.
+- Versioned database schema migrations with Alembic.
+- Pytest API and authorization tests.
+- GitHub Actions for migrations, backend tests, and frontend production build.
+- Docker Compose local environment and Render deployment blueprint.
+
+## Technology stack
+
+| Layer | Technology |
+|---|---|
+| Frontend | React 18, TypeScript, Vite |
+| Backend | Python 3.12, FastAPI, Pydantic |
+| Persistence | PostgreSQL, SQLAlchemy 2, psycopg |
+| Authentication | Argon2, PyJWT, FastAPI dependencies |
+| Migrations | Alembic |
+| Testing | Pytest, FastAPI TestClient |
+| CI/CD | GitHub Actions |
+| Local development | Docker Compose |
+| Deployment template | Render Blueprint |
 
 ## Architecture
 
 ```text
-Browser (React + TypeScript)
-        |
-        | JSON / Bearer access token
-        v
-FastAPI application
-  ├── /api/auth       register, login, current user
-  ├── /api/students   protected student records
-  ├── /api/courses    protected course catalog
-  └── /api/health     health check
-        |
-        v
-SQLAlchemy 2
-        |
-        v
+React + TypeScript browser app
+          |
+          | HTTPS / JSON / Bearer access token
+          v
+FastAPI
+  ├── /api/auth         registration, login, current user
+  ├── /api/students     student directory (staff)
+  ├── /api/courses      course catalog
+  ├── /api/enrollments  course registration and status
+  ├── /api/attendance   class attendance
+  └── /api/results      assessment scores
+          |
+          v
+SQLAlchemy 2 + Alembic
+          |
+          v
 PostgreSQL
 ```
 
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/API.md](docs/API.md).
+
 ## Quick start with Docker
 
-1. Copy the environment template:
+Requirements: Docker Desktop or Docker Engine with the Compose plugin.
+
+1. Clone the repository and create your local environment file:
 
    ```sh
+   git clone https://github.com/Hisham72005/StudentManagementSystem.git
+   cd StudentManagementSystem
    cp .env.example .env
    ```
 
-2. Replace `SECRET_KEY` and `ADMIN_PASSWORD` in `.env` with strong unique values. Do not commit `.env`.
+2. Edit `.env`. Replace `SECRET_KEY` and `ADMIN_PASSWORD` with strong, unique values. Keep this file private and never commit it.
 
-3. Start the services:
+3. Start the database, API, and frontend:
 
    ```sh
    docker compose up --build
    ```
 
-4. Open:
-   - Frontend: http://localhost:5173
-   - API docs: http://localhost:8000/docs
-   - Health check: http://localhost:8000/api/health
+   The backend container runs `alembic upgrade head` before starting the API.
 
-5. Create an administrator account from the backend container:
+4. Create the first administrator account:
 
    ```sh
    docker compose exec backend python -m app.create_admin
    ```
 
-   Set `ADMIN_EMAIL`, `ADMIN_PASSWORD`, and `ADMIN_FULL_NAME` in the local `.env` first. Use a unique strong password. The admin bootstrap command is not exposed as a public HTTP endpoint.
+5. Open:
+   - Frontend: http://localhost:5173
+   - API documentation: http://localhost:8000/docs
+   - Health check: http://localhost:8000/api/health
 
-6. Sign in with the administrator credentials, then add student records.
+6. Sign in as the administrator. Create courses and student records, then create enrollments, attendance entries, and assessment results.
 
-## Run without Docker
+### Existing local database created by the earlier MVP
+
+If you already ran the earlier version that created the `users`, `students`, and `courses` tables directly, baseline that existing schema once before starting the new migration-enabled container:
+
+```sh
+docker compose run --rm backend alembic stamp 0001_initial
+docker compose up --build
+```
+
+Do this only for an existing database whose three core tables match the original MVP schema. Back up any data before changing schema history.
+
+## Run locally without Docker
 
 ### Backend
 
-Requires Python 3.11+ and a running PostgreSQL database.
+Requires Python 3.12+ and PostgreSQL.
 
 ```sh
 cd backend
@@ -92,10 +137,16 @@ source .venv/bin/activate
 # .venv\\Scripts\\Activate.ps1
 pip install -r requirements.txt
 cp .env.example .env
+```
+
+Set `DATABASE_URL` and `SECRET_KEY` in `backend/.env`, then run:
+
+```sh
+alembic upgrade head
 uvicorn app.main:app --reload
 ```
 
-Set `DATABASE_URL` and `SECRET_KEY` in `backend/.env`. Create an administrator with:
+Create an administrator after the migration:
 
 ```sh
 python -m app.create_admin
@@ -109,29 +160,27 @@ npm install
 npm run dev
 ```
 
-The frontend calls the API at `http://localhost:8000` by default. Set `VITE_API_BASE_URL` if your API is hosted elsewhere.
+The frontend calls `http://localhost:8000` by default. Set `VITE_API_BASE_URL` for a different API origin.
 
-## Authentication and authorization
+## Roles and permissions
 
-- Passwords are hashed with Argon2; plaintext passwords are never stored.
-- Login returns a signed JWT access token with an expiry.
-- The frontend keeps the token in memory for this demo; refreshing the page requires signing in again.
-- Public registration always assigns the `student` role. A client cannot request an administrator role.
-- Student list/create/update routes require an authenticated `admin` or `instructor`; delete requires `admin`.
-- Course listing requires `admin` or `instructor`; course creation requires `admin`.
-- An administrator is created through the private command-line bootstrap process.
+| Capability | Student | Instructor | Admin |
+|---|:---:|:---:|:---:|
+| Register / sign in | Yes | Admin-provisioned | Admin-provisioned |
+| View course catalog | Yes | Yes | Yes |
+| View own enrollments, attendance, results | Yes | — | — |
+| Manage student directory | No | Yes | Yes |
+| Create course | No | No | Yes |
+| Create/update enrollment | No | Yes | Yes |
+| Record attendance | No | Yes | Yes |
+| Publish assessment results | No | Yes | Yes |
+| Delete student record | No | No | Yes |
 
-This is an educational MVP, not a production-ready university information system. Before production use, add database migrations, refresh-token/session revocation, rate limiting, audit logs, HTTPS, robust backup/restore, stricter operational monitoring, and institution-specific privacy/access policies. Consider an HttpOnly Secure cookie or a backend-for-frontend session design for browser deployments.
-
-## Data model
-
-- **User:** email, full name, Argon2 password hash, role.
-- **Student:** student number, full name, email, department, semester, optional phone.
-- **Course:** course code, title, credit value, department.
-
-Student and course identifiers are unique. Email addresses are normalized to lowercase before storage.
+Student record access is associated by matching the normalized account email with the student record email. Staff roles are not granted through public registration.
 
 ## API overview
+
+All protected routes require `Authorization: Bearer <access_token>`.
 
 | Method | Endpoint | Access |
 |---|---|---|
@@ -139,24 +188,34 @@ Student and course identifiers are unique. Email addresses are normalized to low
 | POST | `/api/auth/register` | Public |
 | POST | `/api/auth/login` | Public |
 | GET | `/api/auth/me` | Authenticated |
-| GET | `/api/students` | Admin / instructor |
-| POST | `/api/students` | Admin / instructor |
-| GET | `/api/students/{id}` | Admin / instructor |
-| PATCH | `/api/students/{id}` | Admin / instructor |
-| DELETE | `/api/students/{id}` | Admin |
-| GET | `/api/courses` | Admin / instructor |
-| POST | `/api/courses` | Admin |
+| GET / POST | `/api/students` | Staff |
+| GET / PATCH / DELETE | `/api/students/{id}` | Staff / admin for delete |
+| GET / POST | `/api/courses` | Authenticated / admin for create |
+| GET / POST | `/api/enrollments` | Own / staff |
+| PATCH | `/api/enrollments/{id}` | Staff |
+| GET / POST | `/api/attendance` | Own / staff |
+| GET / POST | `/api/results` | Own / staff |
 
-Interactive API documentation is available at `/docs` while the backend is running.
+The interactive OpenAPI interface is available at `/docs` when the backend is running.
+
+## Database model
+
+- **User:** email, full name, Argon2 password hash, role.
+- **Student:** student number, name, email, department, semester, optional phone, optional linked user.
+- **Course:** code, title, credits, department.
+- **Enrollment:** student, course, term, and status; one enrollment per student/course/term.
+- **AttendanceRecord:** enrollment, session date, and attendance status; one record per enrollment/date.
+- **AssessmentResult:** enrollment, assessment name, score, and maximum score; one result per enrollment/assessment.
 
 ## Tests and checks
 
-Backend tests:
+Backend tests and migrations:
 
 ```sh
 cd backend
 pip install -r requirements.txt
-pytest
+alembic upgrade head
+pytest -q
 ```
 
 Frontend production build:
@@ -167,38 +226,59 @@ npm install
 npm run build
 ```
 
-GitHub Actions runs backend tests and the frontend production build on pushes and pull requests.
+GitHub Actions runs the migration and backend test suite, plus the frontend TypeScript production build, on pushes and pull requests.
 
-## Repository layout
+## Deployment
+
+A Render Blueprint is provided in [render.yaml](render.yaml). Follow [DEPLOYMENT.md](DEPLOYMENT.md) to connect the repository, configure secrets, create the administrator, and verify the hosted application.
+
+A deployment configuration is included; a live public instance is not claimed until it has been deployed and verified in a hosting account.
+
+## Project structure
 
 ```text
 StudentManagementSystem/
 ├── .github/workflows/ci.yml
 ├── backend/
-│   ├── app/
+│   ├── alembic/                 # versioned migrations
+│   ├── app/                     # API, models, schemas, auth
 │   ├── tests/
+│   ├── alembic.ini
 │   ├── Dockerfile
 │   └── requirements.txt
+├── docs/
+│   ├── API.md
+│   └── ARCHITECTURE.md
 ├── frontend/
-│   ├── src/
-│   └── Dockerfile
+│   └── src/                     # React application
+├── DEPLOYMENT.md
+├── LICENSE
+├── render.yaml
 ├── .env.example
-├── docker-compose.yml
-└── README.md
+└── docker-compose.yml
 ```
 
 ## Roadmap
 
-- [x] Initial FastAPI application and PostgreSQL data model
-- [x] Registration, login, JWT verification, and role checks
-- [x] Student record CRUD and course catalog endpoints
-- [x] React sign-in/register and student-record interface
-- [x] Backend tests and frontend CI build
-- [ ] Database migrations with Alembic
-- [ ] Course enrollment and attendance workflows
-- [ ] Assessment and result management
-- [ ] Pagination, filtering, audit trail, and export
-- [ ] End-to-end browser tests and deployment guide
+- [x] Authentication and role-based access
+- [x] Student directory and course catalog
+- [x] Course enrollment and status management
+- [x] Attendance register
+- [x] Assessment results and percentage calculation
+- [x] Alembic migrations
+- [x] Frontend screens for all academic modules
+- [x] Automated backend and frontend CI
+- [x] Render deployment blueprint and deployment guide
+- [ ] Live hosting and production security review
+- [ ] End-to-end browser tests
+- [ ] Pagination, filtering, exports, and audit history
+- [ ] Refresh-token/session revocation and rate limiting
+
+## Security and limitations
+
+This is an educational MVP, not an institution-approved production student information system. Passwords are hashed with Argon2, JWTs expire, and protected endpoints enforce server-side roles. The frontend holds access tokens in memory for the demo and requires a fresh sign-in after refresh.
+
+Before storing real student data, complete a security review and add managed sessions or refresh-token revocation, rate limiting, audit logging, secure cookie or backend-for-frontend handling, backups, monitoring, privacy/retention policies, and institution approval. Never commit secrets, credentials, database dumps, or real student records.
 
 ## License
 

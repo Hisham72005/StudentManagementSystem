@@ -1,6 +1,15 @@
-from datetime import datetime
+from datetime import date, datetime
 
-from sqlalchemy import DateTime, ForeignKey, Integer, String, UniqueConstraint, func
+from sqlalchemy import (
+    Date,
+    DateTime,
+    Float,
+    ForeignKey,
+    Integer,
+    String,
+    UniqueConstraint,
+    func,
+)
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
@@ -33,6 +42,7 @@ class Student(Base):
     user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
 
     user: Mapped[User | None] = relationship(back_populates="student_profile")
+    enrollments: Mapped[list["Enrollment"]] = relationship(back_populates="student", cascade="all, delete-orphan")
 
 
 class Course(Base):
@@ -43,3 +53,60 @@ class Course(Base):
     title: Mapped[str] = mapped_column(String(160))
     credits: Mapped[int] = mapped_column(Integer)
     department: Mapped[str] = mapped_column(String(120))
+
+    enrollments: Mapped[list["Enrollment"]] = relationship(back_populates="course", cascade="all, delete-orphan")
+
+
+class Enrollment(Base):
+    __tablename__ = "enrollments"
+    __table_args__ = (
+        UniqueConstraint("student_id", "course_id", "term", name="uq_enrollment_student_course_term"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True, index=True)
+    student_id: Mapped[int] = mapped_column(ForeignKey("students.id", ondelete="CASCADE"), index=True)
+    course_id: Mapped[int] = mapped_column(ForeignKey("courses.id", ondelete="CASCADE"), index=True)
+    term: Mapped[str] = mapped_column(String(40))
+    status: Mapped[str] = mapped_column(String(20), default="enrolled")
+
+    student: Mapped[Student] = relationship(back_populates="enrollments")
+    course: Mapped[Course] = relationship(back_populates="enrollments")
+    attendance_records: Mapped[list["AttendanceRecord"]] = relationship(
+        back_populates="enrollment", cascade="all, delete-orphan"
+    )
+    assessment_results: Mapped[list["AssessmentResult"]] = relationship(
+        back_populates="enrollment", cascade="all, delete-orphan"
+    )
+
+
+class AttendanceRecord(Base):
+    __tablename__ = "attendance_records"
+    __table_args__ = (
+        UniqueConstraint("enrollment_id", "session_date", name="uq_attendance_enrollment_date"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True, index=True)
+    enrollment_id: Mapped[int] = mapped_column(ForeignKey("enrollments.id", ondelete="CASCADE"), index=True)
+    session_date: Mapped[date] = mapped_column(Date)
+    status: Mapped[str] = mapped_column(String(20))
+
+    enrollment: Mapped[Enrollment] = relationship(back_populates="attendance_records")
+
+
+class AssessmentResult(Base):
+    __tablename__ = "assessment_results"
+    __table_args__ = (
+        UniqueConstraint("enrollment_id", "assessment_name", name="uq_result_enrollment_assessment"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True, index=True)
+    enrollment_id: Mapped[int] = mapped_column(ForeignKey("enrollments.id", ondelete="CASCADE"), index=True)
+    assessment_name: Mapped[str] = mapped_column(String(100))
+    score: Mapped[float] = mapped_column(Float)
+    max_score: Mapped[float] = mapped_column(Float)
+
+    enrollment: Mapped[Enrollment] = relationship(back_populates="assessment_results")
+
+    @property
+    def percentage(self) -> float:
+        return round((self.score / self.max_score) * 100, 2)
