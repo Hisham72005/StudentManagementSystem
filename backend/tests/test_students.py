@@ -3,7 +3,7 @@ from app.models import User
 from app.security import hash_password
 
 
-def admin_token() -> str:
+def admin_token(client) -> str:
     with SessionLocal() as db:
         db.add(
             User(
@@ -15,14 +15,12 @@ def admin_token() -> str:
         )
         db.commit()
 
-    response = client_for_admin.post(
+    response = client.post(
         "/api/auth/login",
         json={"email": "admin@example.com", "password": "test-admin-password-123"},
     )
+    assert response.status_code == 200
     return response.json()["access_token"]
-
-
-client_for_admin = None
 
 
 def test_student_routes_require_authentication_and_staff_role(client):
@@ -45,10 +43,8 @@ def test_student_routes_require_authentication_and_staff_role(client):
     assert client.get("/api/students", headers=headers).status_code == 403
 
 
-def test_admin_can_create_list_and_delete_student(client, monkeypatch):
-    global client_for_admin
-    client_for_admin = client
-    token = admin_token()
+def test_admin_can_create_list_and_delete_student(client):
+    token = admin_token(client)
     headers = {"Authorization": "Bearer " + token}
 
     created = client.post(
