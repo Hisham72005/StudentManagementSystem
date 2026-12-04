@@ -1,4 +1,7 @@
-from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
+from datetime import date
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, computed_field, field_validator, model_validator
 
 
 class UserCreate(BaseModel):
@@ -74,3 +77,66 @@ class CourseRead(CourseCreate):
     model_config = ConfigDict(from_attributes=True)
 
     id: int
+
+
+class EnrollmentCreate(BaseModel):
+    student_id: int = Field(gt=0)
+    course_id: int = Field(gt=0)
+    term: str = Field(min_length=2, max_length=40)
+
+
+class EnrollmentStatusUpdate(BaseModel):
+    status: Literal["enrolled", "completed", "dropped"]
+
+
+class EnrollmentRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    student_id: int
+    course_id: int
+    term: str
+    status: str
+
+
+class AttendanceCreate(BaseModel):
+    enrollment_id: int = Field(gt=0)
+    session_date: date
+    status: Literal["present", "absent", "late", "excused"]
+
+
+class AttendanceRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    enrollment_id: int
+    session_date: date
+    status: str
+
+
+class ResultCreate(BaseModel):
+    enrollment_id: int = Field(gt=0)
+    assessment_name: str = Field(min_length=2, max_length=100)
+    score: float = Field(ge=0)
+    max_score: float = Field(gt=0)
+
+    @model_validator(mode="after")
+    def score_must_not_exceed_maximum(self):
+        if self.score > self.max_score:
+            raise ValueError("Score cannot exceed maximum score")
+        return self
+
+
+class ResultRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    enrollment_id: int
+    assessment_name: str
+    score: float
+    max_score: float
+
+    @computed_field
+    @property
+    def percentage(self) -> float:
+        return round((self.score / self.max_score) * 100, 2)
