@@ -117,8 +117,8 @@ class AttendanceRead(BaseModel):
 class ResultCreate(BaseModel):
     enrollment_id: int = Field(gt=0)
     assessment_name: str = Field(min_length=2, max_length=100)
-    score: float = Field(ge=0)
-    max_score: float = Field(gt=0)
+    score: float = Field(ge=0, allow_inf_nan=False)
+    max_score: float = Field(gt=0, allow_inf_nan=False)
 
     @model_validator(mode="after")
     def score_must_not_exceed_maximum(self):
