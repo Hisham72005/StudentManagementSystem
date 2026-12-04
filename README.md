@@ -230,7 +230,7 @@ GitHub Actions runs the migration and backend test suite, plus the frontend Type
 
 ## Deployment
 
-A Render Blueprint is provided in [render.yaml](render.yaml). Follow [DEPLOYMENT.md](DEPLOYMENT.md) to connect the repository, configure secrets, create the administrator, and verify the hosted application.
+A Render Blueprint is provided in [render.yaml](render.yaml). Follow [DEPLOYMENT.md](DEPLOYMENT.md) to connect the repository, configure secrets, create the administrator, and verify the hosted application. The Blueprint uses Render's free PostgreSQL plan for demo purposes only; that database expires after 30 days and does not include backups. Use synthetic data only unless you upgrade and complete the required security/privacy review.
 
 A deployment configuration is included; a live public instance is not claimed until it has been deployed and verified in a hosting account.
 
