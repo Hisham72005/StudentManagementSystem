@@ -2,7 +2,7 @@ import os
 
 from sqlalchemy import select
 
-from app.database import Base, SessionLocal, engine
+from app.database import SessionLocal
 from app.models import User
 from app.security import hash_password
 
@@ -15,7 +15,6 @@ def main() -> None:
     if not email or len(password) < 12:
         raise SystemExit("Set ADMIN_EMAIL and an ADMIN_PASSWORD of at least 12 characters in your environment.")
 
-    Base.metadata.create_all(bind=engine)
     with SessionLocal() as db:
         existing = db.scalar(select(User).where(User.email == email))
         if existing:
