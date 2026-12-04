@@ -1,8 +1,10 @@
 # Student Management System
 
+[![Build and test](https://github.com/Hisham72005/StudentManagementSystem/actions/workflows/ci.yml/badge.svg)](https://github.com/Hisham72005/StudentManagementSystem/actions/workflows/ci.yml)
+
 A full-stack student records application built as a practical Computer Science & Engineering portfolio project.
 
-**Status:** Initial MVP scaffold. Authentication, role checks, student records, course catalog, automated tests, and local Docker development are included. Attendance, grading workflows, and enrollment management are planned, not yet implemented.
+**Status:** Initial MVP. Authentication, role checks, student records, course catalog, automated tests, and local Docker development are included. Attendance, grading workflows, and enrollment management are planned, not yet implemented.
 
 ## Stack
 
@@ -17,8 +19,8 @@ A full-stack student records application built as a practical Computer Science &
 
 - Register an account (new accounts receive the `student` role).
 - Sign in and retrieve the current user's profile.
-- Create, list, update, and delete student records (admin/instructor only).
-- Create and list courses (admin/instructor only).
+- Create, list, and update student records (admin/instructor); delete records (admin only).
+- List courses (admin/instructor) and create courses (admin only).
 - Validate request bodies and enforce role checks on the server.
 - Store users, students, and courses in PostgreSQL.
 - Run backend tests using SQLite in CI.
@@ -52,7 +54,7 @@ PostgreSQL
    cp .env.example .env
    ```
 
-2. Replace `SECRET_KEY` in `.env` with a long random secret. Do not commit `.env`.
+2. Replace `SECRET_KEY` and `ADMIN_PASSWORD` in `.env` with strong unique values. Do not commit `.env`.
 
 3. Start the services:
 
@@ -87,7 +89,7 @@ python -m venv .venv
 # Linux/macOS:
 source .venv/bin/activate
 # Windows PowerShell:
-# .venv\Scripts\Activate.ps1
+# .venv\\Scripts\\Activate.ps1
 pip install -r requirements.txt
 cp .env.example .env
 uvicorn app.main:app --reload
@@ -107,7 +109,7 @@ npm install
 npm run dev
 ```
 
-The Vite development server proxies API requests to `http://localhost:8000` by default. Set `VITE_API_BASE_URL` if your API is hosted elsewhere.
+The frontend calls the API at `http://localhost:8000` by default. Set `VITE_API_BASE_URL` if your API is hosted elsewhere.
 
 ## Authentication and authorization
 
@@ -115,7 +117,8 @@ The Vite development server proxies API requests to `http://localhost:8000` by d
 - Login returns a signed JWT access token with an expiry.
 - The frontend keeps the token in memory for this demo; refreshing the page requires signing in again.
 - Public registration always assigns the `student` role. A client cannot request an administrator role.
-- Student and course management routes require an authenticated `admin` or `instructor`.
+- Student list/create/update routes require an authenticated `admin` or `instructor`; delete requires `admin`.
+- Course listing requires `admin` or `instructor`; course creation requires `admin`.
 - An administrator is created through the private command-line bootstrap process.
 
 This is an educational MVP, not a production-ready university information system. Before production use, add database migrations, refresh-token/session revocation, rate limiting, audit logs, HTTPS, robust backup/restore, stricter operational monitoring, and institution-specific privacy/access policies. Consider an HttpOnly Secure cookie or a backend-for-frontend session design for browser deployments.
@@ -164,7 +167,7 @@ npm install
 npm run build
 ```
 
-GitHub Actions runs both checks on pushes and pull requests.
+GitHub Actions runs backend tests and the frontend production build on pushes and pull requests.
 
 ## Repository layout
 
